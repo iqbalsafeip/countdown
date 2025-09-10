@@ -2,40 +2,71 @@ const TelegramBot = require('node-telegram-bot-api');
 const fs = require('fs');
 const path = require('path');
 
-// Token bot dari BotFather
-const token = '7272460794:AAHnCX90f7jG278xSXOB9ffNqY8JaBAhUWY';
+// TOKEN BOT TELEGRAM KAMU
+const token = '8102754942:AAGzsoUBsxFjV2ykJbDEQNoBcUROiyhvU1w';
+const bot = new TelegramBot(token, { polling: true });
 
-// ID grup komunitas (gunakan angka, misalnya: -1001234567890)
-const groupChatId = '-1002976533456';
+// Ganti dengan chatId grup kamu (misalnya: -1003059447895)
+const groupChatId = -1003059447895;
 
-// Buat bot Telegram
-const bot = new TelegramBot(token, { polling: false });
+// Gambar yang akan dikirim
+const imagePath = path.join(__dirname, 'banner.png');
 
-// Waktu peluncuran (misalnya 9 September 2025 pukul 23:00 WIB = 16:00 UTC)
-const launchTime = new Date('2025-09-09T16:00:00Z');
-
-// Fungsi utama untuk kirim countdown
-function sendCountdown() {
+// Fungsi untuk menentukan waktu peluncuran token (jam 9 WIB)
+function getLaunchTime() {
   const now = new Date();
-  const timeDiff = launchTime - now;
+  const launch = new Date();
+  launch.setHours(21, 0, 0, 0); // Jam 9:00 WIB hari ini
 
-  if (timeDiff <= 0) {
-    bot.sendMessage(groupChatId, '🚀 OnEXAGI Coin has already launched!');
-    clearInterval(interval); // Stop pengiriman setelah launch
-    return;
+  if (now > launch) {
+    launch.setDate(launch.getDate() + 1);
   }
 
-  const hours = Math.floor(timeDiff / 1000 / 60 / 60);
-  const minutes = Math.floor((timeDiff / 1000 / 60) % 60);
-  const caption = `🧠 OnEXAGI Coin Launching Today\n⏳ ${hours} Hours ${minutes} Minutes Remaining\n $EXAGI : Coming Soon`;
-
-  const imagePath = path.join(__dirname, 'image.png');
-
-  bot.sendPhoto(groupChatId, fs.createReadStream(imagePath), { caption });
+  return launch;
 }
 
-// Kirim pertama kali saat bot dijalankan
-sendCountdown();
+// Format waktu menjadi hh:mm:ss
+function formatCountdown(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
+}
 
-// Kirim ulang setiap 5 menit (300000 ms)
-const interval = setInterval(sendCountdown, 5 * 60 * 1000);
+// Fungsi utama kirim pesan countdown
+function sendCountdown() {
+  const launchTime = getLaunchTime();
+  const now = new Date();
+  const timeLeft = launchTime - now;
+
+  if (timeLeft <= 0) {
+    bot.sendPhoto(groupChatId, imagePath, {
+      caption: `🚀 *The token has launched!*\n\nVisit Pump.fun and join the race!`,
+      parse_mode: 'Markdown',
+    });
+  } else {
+    const countdown = formatCountdown(timeLeft);
+    const message = `
+🧱 *NFTetris Token Launch Countdown*  
+🎮 Play-to-Earn meets Tetris. Built on Solana.  
+  
+⏳ Time left: *${countdown}*
+
+🔗 Get ready at [Pump.fun](https://pump.fun)
+
+Your score has value. Be early.
+    `;
+
+    bot.sendPhoto(groupChatId, imagePath, {
+      caption: message,
+      parse_mode: 'Markdown',
+    });
+  }
+}
+
+// Jalankan otomatis setiap 5 menit (300000 ms)
+setInterval(sendCountdown, 5 * 60 * 1000);
+
+// Jalankan juga sekali saat bot pertama kali aktif
+sendCountdown();
